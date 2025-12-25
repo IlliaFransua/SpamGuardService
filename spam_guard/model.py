@@ -22,13 +22,11 @@ class SpamDetectionModel:
 
         os.makedirs(self.MODEL_DIR, exist_ok=True)
 
-        # Initialize or load classifier
         if os.path.exists(self.MODEL_FILE):
             self.classifier = joblib.load(self.MODEL_FILE)
         else:
             self.classifier = SGDClassifier(loss='log_loss', max_iter=1, tol=None)
 
-        # HashingVectorizer is stateless, no need to load/save
         self.vectorizer = HashingVectorizer(
             n_features=n_features,
             alternate_sign=False,
@@ -41,16 +39,15 @@ class SpamDetectionModel:
         This can be called indefinitely; the model will continuously learn.
         """
         new_texts = spam_texts + non_spam_texts
-        new_labels = [1] * len(spam_texts) + [0] * len(non_spam_texts)
+        new_labels = ([1] * len(spam_texts)) + ([0] * len(non_spam_texts))
 
         if not new_texts:
             raise ValueError("Training data cannot be empty")
 
-        X = self.vectorizer.transform(new_texts)
+        x = self.vectorizer.transform(new_texts)
         y = np.array(new_labels)
 
-        # Online update
-        self.classifier.partial_fit(X, y, classes=self.classes)
+        self.classifier.partial_fit(x, y, classes=self.classes)
         joblib.dump(self.classifier, self.MODEL_FILE)
 
     def predict_spam_chance(self, text: str) -> float:
@@ -58,8 +55,8 @@ class SpamDetectionModel:
         Return probability of message being spam (0.0 to 1.0).
         """
         try:
-            X = self.vectorizer.transform([text])
-            return self.classifier.predict_proba(X)[0, 1]
+            x = self.vectorizer.transform([text])
+            return self.classifier.predict_proba(x)[0, 1]
         except NotFittedError:
             raise RuntimeError("Model is not trained yet. Call `train()` first.")
 
@@ -76,13 +73,13 @@ class SpamDetectionModel:
         Compute accuracy on provided test data.
         """
         texts = spam_texts + non_spam_texts
-        labels = [1] * len(spam_texts) + [0] * len(non_spam_texts)
+        labels = ([1] * len(spam_texts)) + ([0] * len(non_spam_texts))
 
         if not texts:
             raise ValueError("Test data cannot be empty")
 
-        X = self.vectorizer.transform(texts)
-        return self.classifier.score(X, labels)
+        x = self.vectorizer.transform(texts)
+        return self.classifier.score(x, labels)
 
     def save_all(self) -> None:
         """
